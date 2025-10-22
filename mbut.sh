@@ -1,18 +1,18 @@
 #!/bin/bash
 
-RED="\033[1;31m"
-GREEN="\033[1;32m"
-CYAN="\033[1;36m"
-YELLOW="\033[1;33m"
-RESET="\033[0m"
-BOLD="\033[1m"
+RED="\u001B[1;31m"
+GREEN="\u001B[1;32m"
+CYAN="\u001B[1;36m"
+YELLOW="\u001B[1;33m"
+RESET="\u001B[0m"
+BOLD="\u001B[1m"
 VERSION="1.3"
 
 clear
 echo -e "${CYAN}${BOLD}"
 echo "╔══════════════════════════════════════════════════════╗"
-echo "║          Protect + Panel Builder         ║"
-echo "║                    Version $VERSION                       ║"
+echo "║          Protect + Panel Builder                      ║"
+echo "║                    Version $VERSION                   ║"
 echo "╚══════════════════════════════════════════════════════╝"
 echo -e "${RESET}"
 
@@ -28,17 +28,20 @@ if [ "$OPSI" = "1" ]; then
     read -p "$(echo -e "${CYAN}Masukkan User ID Admin Utama (contoh: 1): ${RESET}")" ADMIN_ID
 
     echo -e "${YELLOW}➤ Menambahkan Protect Delete User...${RESET}"
-    [ ! -f "$CONTROLLER_USER" ] && echo -e "${RED}❌ File tidak ditemukan.${RESET}" && exit 1
+    if [ ! -f "$CONTROLLER_USER" ]; then
+        echo -e "${RED}❌ File $CONTROLLER_USER tidak ditemukan.${RESET}"
+        exit 1
+    fi
     cp "$CONTROLLER_USER" "${CONTROLLER_USER}.bak"
 
     awk -v admin_id="$ADMIN_ID" '
-    /public function delete\(Request \$request, User \$user\): RedirectResponse/ {
+    /public function delete(Request $request, User $user): RedirectResponse/ {
         print; in_func = 1; next;
     }
-    in_func == 1 && /^\s*{/ {
+    in_func == 1 && /^s*{/ {
         print;
-        print "        if (\$request->user()->id !== " admin_id ") {";
-        print "            throw new DisplayException(\"Lu Siapa Mau Delet User Lain Tolol?Izin Dulu Sama Id " admin_id " Kalo Mau Delet©Protect By Syah V'"'"$VERSION"'"')\");";
+        print "        if ($request->user()->id !== " admin_id ") {";
+        print "            throw new DisplayException("Lu Siapa Mau Delet User Lain Tolol? Izin Dulu Sama Id " admin_id " Kalo Mau Delet©Protect By Syah V'"'"'"$VERSION"'"'"')");";
         print "        }";
         in_func = 0; next;
     }
@@ -47,15 +50,15 @@ if [ "$OPSI" = "1" ]; then
     echo -e "${GREEN}✔ Protect Delete User di UserController selesai.${RESET}"
 
     echo -e "${YELLOW}➤ Menambahkan Protect Update User...${RESET}"
-    # Tambah proteksi pada method update di UserController.php
     awk -v admin_id="$ADMIN_ID" '
-    /public function update\(Request \$request, User \$user\): RedirectResponse/ {
+    /public function update(Request $request, User $user): RedirectResponse/ {
         print; in_func = 1; next;
     }
-    in_func == 1 && /^\s*{/ {
+    in_func == 1 && /^s*{/ {
         print;
-        print "        if (\$request->user()->id !== " admin_id ") {";
-        print "            throw new DisplayException(\"Lu Siapa Mau Update User Lain Tolol?Izin Dulu Sama Id " admin_id " Kalo Mau Update©Protect By Syah V'"'"$VERSION"'"')\");";
+        print "        $currentUserId = $request->user()->id;";
+        print "        if ($currentUserId !== " admin_id ") {";
+        print "            throw new DisplayException("Lu Siapa Mau Update User Lain Tolol? Izin Dulu Sama Id " admin_id " Kalo Mau Update©Protect By Syah V'"'"'"$VERSION"'"'"')");";
         print "        }";
         in_func = 0; next;
     }
@@ -64,32 +67,35 @@ if [ "$OPSI" = "1" ]; then
     echo -e "${GREEN}✔ Protect Update User di UserController selesai.${RESET}"
 
     echo -e "${YELLOW}➤ Menambahkan Protect Delete Server...${RESET}"
-    [ ! -f "$SERVICE_SERVER" ] && echo -e "${RED}❌ File tidak ditemukan.${RESET}" && exit 1
+    if [ ! -f "$SERVICE_SERVER" ]; then
+        echo -e "${RED}❌ File $SERVICE_SERVER tidak ditemukan.${RESET}"
+        exit 1
+    fi
     cp "$SERVICE_SERVER" "${SERVICE_SERVER}.bak"
 
     awk '
-BEGIN {
-    added = 0
-}
-{
-    print
-    if (!added && $0 ~ /^namespace Pterodactyl\\Services\\Servers;/) {
-        print "use Illuminate\\Support\\Facades\\Auth;"
-        print "use Pterodactyl\\Exceptions\\DisplayException;"
-        added = 1
+    BEGIN {
+        added = 0
     }
-}
-' "$SERVICE_SERVER" > "$SERVICE_SERVER.tmp" && mv "$SERVICE_SERVER.tmp" "$SERVICE_SERVER"
+    {
+        print
+        if (!added && $0 ~ /^namespace Pterodactyl\\Services\\Servers;/) {
+            print "use Illuminate\\Support\\Facades\\Auth;"
+            print "use Pterodactyl\\Exceptions\\DisplayException;"
+            added = 1
+        }
+    }
+    ' "$SERVICE_SERVER" > "$SERVICE_SERVER.tmp" && mv "$SERVICE_SERVER.tmp" "$SERVICE_SERVER"
 
     awk -v admin_id="$ADMIN_ID" '
-    /public function handle\(Server \$server\): void/ {
+    /public function handle(Server $server): void/ {
         print; in_func = 1; next;
     }
-    in_func == 1 && /^\s*{/ {
+    in_func == 1 && /^s*{/ {
         print;
-        print "        \$user = Auth::user();";
-        print "        if (\$user && \$user->id !== " admin_id ") {";
-        print "            throw new DisplayException(\"Lu Siapa Mau Delet Server Lain Tolol?Izin Dulu Sama Id " admin_id " Kalo Mau Delet©Protect By Syah V'"'"$VERSION"'"')\");";
+        print "        $user = Auth::user();";
+        print "        if ($user && $user->id !== " admin_id ") {";
+        print "            throw new DisplayException("Lu Siapa Mau Delet Server Lain Tolol? Izin Dulu Sama Id " admin_id " Kalo Mau Delet©Protect By Syah V'"'"'"$VERSION"'"'"')");";
         print "        }";
         in_func = 0; next;
     }
@@ -105,27 +111,40 @@ BEGIN {
 
     cd /var/www/pterodactyl || { echo -e "${RED}❌ Gagal ke direktori panel.${RESET}"; exit 1; }
 
-    npm i -g yarn >/dev/null
+    sudo npm i -g yarn >/dev/null
     yarn add cross-env >/dev/null
-    yarn build:production --progress
 
-    echo -e "${GREEN}🎉 Protect V$VERSION & Build Panel berhasil dipasang.${RESET}"
+    if yarn build:production --progress; then
+        echo -e "${GREEN}🎉 Protect V$VERSION & Build Panel berhasil dipasang.${RESET}"
+    else
+        echo -e "${RED}❌ Build panel gagal. Silakan cek errornya.${RESET}"
+        exit 1
+    fi
 
 elif [ "$OPSI" = "2" ]; then
     echo -e "${YELLOW}♻ Memulihkan dari backup...${RESET}"
-    [ -f "${CONTROLLER_USER}.bak" ] && cp "${CONTROLLER_USER}.bak" "$CONTROLLER_USER" && \
-        echo -e "${GREEN}✔ UserController dipulihkan.${RESET}" || \
+    if [ -f "${CONTROLLER_USER}.bak" ]; then
+        cp "${CONTROLLER_USER}.bak" "$CONTROLLER_USER"
+        echo -e "${GREEN}✔ UserController dipulihkan.${RESET}"
+    else
         echo -e "${RED}⚠ Backup UserController tidak ditemukan.${RESET}"
+    fi
 
-    [ -f "${SERVICE_SERVER}.bak" ] && cp "${SERVICE_SERVER}.bak" "$SERVICE_SERVER" && \
-        echo -e "${GREEN}✔ ServerDeletionService dipulihkan.${RESET}" || \
+    if [ -f "${SERVICE_SERVER}.bak" ]; then
+        cp "${SERVICE_SERVER}.bak" "$SERVICE_SERVER"
+        echo -e "${GREEN}✔ ServerDeletionService dipulihkan.${RESET}"
+    else
         echo -e "${RED}⚠ Backup ServerDeletionService tidak ditemukan.${RESET}"
+    fi
 
     echo -e "${YELLOW}➤ Build ulang panel...${RESET}"
     cd /var/www/pterodactyl || { echo -e "${RED}❌ Gagal ke direktori panel.${RESET}"; exit 1; }
-    yarn build:production --progress
-
-    echo -e "${GREEN}✅ Restore & build selesai.${RESET}"
+    if yarn build:production --progress; then
+        echo -e "${GREEN}✅ Restore & build selesai.${RESET}"
+    else
+        echo -e "${RED}❌ Build panel gagal saat restore.${RESET}"
+        exit 1
+    fi
 
 elif [ "$OPSI" = "3" ]; then
     bash <(curl -s https://installer.pablocloud.biz.id/other/ireng.sh)
